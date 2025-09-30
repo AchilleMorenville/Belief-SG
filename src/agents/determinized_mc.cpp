@@ -98,15 +98,9 @@ Action DeterminizedMC::act(const State& private_state, const State& public_state
                 auto end_time = std::chrono::high_resolution_clock::now();
 
                 total_time += std::chrono::duration_cast<std::chrono::duration<double>>(end_time - start_time).count();
-
-                if (iter % 1000 == 0) {
-                    std::cout << total_time / iter << "\n";
-                }
             }
         }
     }
-
-    std::cout << total_time << "\n";
 
     Action max_action = action_infos[0].action;
     double max_expected_reward = action_infos[0].total_reward / action_infos[0].visit_count;
