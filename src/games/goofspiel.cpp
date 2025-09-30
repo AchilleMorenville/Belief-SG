@@ -18,12 +18,9 @@
 
 namespace belief_sg {
 
-Goofspiel::Goofspiel(int num_players) : num_players_(num_players) {
-    if (num_players_ < 2) {
-        throw std::invalid_argument("Goofspiel must be played with at least 2 players");
-    }
+Goofspiel::Goofspiel() {
 
-    std::vector<std::vector<int>> adj(2*num_players_ + 2);
+    std::vector<std::vector<int>> adj(4 + 2);
     play_graph_ = PlayGraph(adj);
 
     std::vector<PieceValue> card_values;
@@ -31,7 +28,7 @@ Goofspiel::Goofspiel(int num_players) : num_players_(num_players) {
         card_values.push_back(PieceValue({{"rank", i}}));
     }
 
-    for (int i = 0; i < num_players_+1; i++) {
+    for (int i = 0; i < 3; i++) {
         card_types_.push_back(std::make_shared<const PieceType>(card_values));
     }
 }
@@ -41,7 +38,7 @@ std::string Goofspiel::name() const {
 }
 
 int Goofspiel::num_players() const {
-    return num_players_;
+    return 2;
 }
 
 const PlayGraph& Goofspiel::play_graph() const {
@@ -53,17 +50,17 @@ State Goofspiel::initial_state(const PointOfView& point_of_view) const {
 
     state_builder.set_initial_players({kChancePlayerId});
 
-    for (PlayerId player_id = 0; player_id < num_players_; player_id++) {
+    for (PlayerId player_id = 0; player_id < 2; player_id++) {
         for (int rank = 1; rank <= 13; rank++) {
             state_builder.add_piece(card_types_[player_id], PieceValue({{"rank", rank}}), {player_id}, Position(player_id));
         }
     }
 
     for (int rank = 1; rank <= 13; rank++) {
-        state_builder.add_piece(card_types_[num_players_], PieceValue({{"rank", rank}}), {}, Position(2*num_players_));
+        state_builder.add_piece(card_types_[2], PieceValue({{"rank", rank}}), {}, Position(4));
     }
 
-    state_builder.add_variable({"scores", std::vector<double>(num_players_, 0.0)});
+    state_builder.add_variable({"scores", std::vector<double>(2, 0.0)});
 
     return state_builder.build();
 }
@@ -76,40 +73,47 @@ std::vector<ProbAction> Goofspiel::legal_actions(const State& state, PlayerId pl
 
     std::vector<ProbAction> actions;
     if (player_id == kChancePlayerId) {
-        if (state.get_pieces_at(Position(2*num_players_+1)).empty()) {  // First turn
+        if (state.get_pieces_at(Position(5)).empty()) {  // First turn
             std::vector<std::unique_ptr<Move>> moves;
-            moves.push_back(std::make_unique<MovePiece>(Position(2*num_players_), Position(2*num_players_+1)));
-            moves.push_back(std::make_unique<Reveal>(Position(2*num_players_+1, 0), all_players()));
+            // Move from deck to prize
+            moves.push_back(std::make_unique<MovePiece>(Position(4), Position(5)));
+            // Reveal prize
+            moves.push_back(std::make_unique<Reveal>(Position(5, 0), all_players()));
+            // Next is all players
             moves.push_back(std::make_unique<SetNextPlayers>(all_players()));
             actions.push_back(ProbAction(Action(std::move(moves)), 1.0));
         } else {  // Regular turn
+            
             std::vector<std::unique_ptr<Move>> moves;
             int max_rank = -1;
             std::vector<PlayerId> max_players;
-            for (int cell_id = num_players_; cell_id < 2*num_players_; cell_id++) {
+            for (int cell_id = 2; cell_id < 4; cell_id++) {
                 const Piece& piece = state.get_piece_at(Position(cell_id));
                 if (piece.values[0].get_attribute("rank").value<int>() > max_rank) {
                     max_rank = piece.values[0].get_attribute("rank").value<int>();
-                    max_players = { cell_id-num_players_ };
+                    max_players = { cell_id-2 };
                 } else if (piece.values[0].get_attribute("rank").value<int>() == max_rank) {
-                    max_players.push_back(cell_id-num_players_);
+                    max_players.push_back(cell_id-2);
                 }
                 moves.push_back(std::make_unique<RemovePiece>(Position(cell_id)));
             }
 
-            int piece_rank = state.get_piece_at(Position(2*num_players_+1)).values[0].get_attribute("rank").value<int>();
-
-            auto scores = state.variable("scores").value<std::vector<double>>();
-            for (PlayerId max_player : max_players) {
-                scores[max_player] += (1.0 * piece_rank) / max_players.size();
+            if (max_players.size() != 2) {  // We don't have an equality
+                int prize = 0;
+                for (const Piece& piece : state.get_pieces_at(Position(5))) {
+                    prize += piece.values[0].get_attribute("rank").value<int>();
+                    moves.push_back(std::make_unique<RemovePiece>(Position(5)));
+                }
+                auto scores = state.variable("scores").value<std::vector<double>>();
+                scores[max_players[0]] += prize;
+                moves.push_back(std::make_unique<SetVariable>(Variable("scores", scores)));
             }
-            moves.push_back(std::make_unique<SetVariable>(Variable("scores", scores)));
-            moves.push_back(std::make_unique<RemovePiece>(Position(2*num_players_+1)));
-            if (state.get_pieces_at(Position(2*num_players_)).empty()) {
+            
+            if (state.get_pieces_at(Position(4)).empty()) {
                 moves.push_back(std::make_unique<SetNextPlayers>(std::vector<PlayerId>{}));
             } else {
-                moves.push_back(std::make_unique<MovePiece>(Position(2*num_players_), Position(2*num_players_+1)));
-                moves.push_back(std::make_unique<Reveal>(Position(2*num_players_+1), all_players()));
+                moves.push_back(std::make_unique<MovePiece>(Position(4), Position(5)));
+                moves.push_back(std::make_unique<Reveal>(Position(5), all_players()));
                 moves.push_back(std::make_unique<SetNextPlayers>(all_players()));
             }
             actions.push_back(ProbAction(Action(std::move(moves)), 1.0));
@@ -117,8 +121,8 @@ std::vector<ProbAction> Goofspiel::legal_actions(const State& state, PlayerId pl
     } else {
         for (int stack_id = 0; stack_id < state.get_pieces_at(Position(player_id)).size(); stack_id++) {
             std::vector<std::unique_ptr<Move>> moves;
-            moves.push_back(std::make_unique<MovePiece>(Position(player_id, stack_id), Position(num_players_+player_id)));
-            moves.push_back(std::make_unique<Reveal>(Position(player_id+num_players_), all_players()));
+            moves.push_back(std::make_unique<MovePiece>(Position(player_id, stack_id), Position(2+player_id)));
+            moves.push_back(std::make_unique<Reveal>(Position(player_id+2), all_players()));
             moves.push_back(std::make_unique<SetNextPlayers>(std::vector<PlayerId>{kChancePlayerId}));
             actions.push_back(ProbAction(Action(std::move(moves)), 1.0));
         }
@@ -133,13 +137,13 @@ bool Goofspiel::is_terminal(const State& state) const {
 
 std::vector<double> Goofspiel::returns(const State& state) const {
     if (!state.current_players().empty()) {
-        return std::vector<double>(num_players_, 0.0);
+        return std::vector<double>(2, 0.0);
     }
     return state.variable("scores").value<std::vector<double>>();
 }
 
 std::vector<PlayerId> Goofspiel::all_players() const {
-    std::vector<PlayerId> players(num_players_);
+    std::vector<PlayerId> players(2);
     std::iota(players.begin(), players.end(), 0);
     return players;
 }

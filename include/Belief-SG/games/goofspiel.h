@@ -15,7 +15,7 @@ namespace belief_sg {
 
 class Goofspiel : public Game {
 public:
-    explicit Goofspiel(int num_players);
+    explicit Goofspiel();
 
     [[nodiscard]] std::string name() const override;
 
@@ -31,7 +31,6 @@ public:
 private:
     [[nodiscard]] std::vector<PlayerId> all_players() const;
 
-    int num_players_;
     PlayGraph play_graph_;
 
     std::vector<std::shared_ptr<const PieceType>> card_types_;
