@@ -40,6 +40,7 @@ add_library(Belief-SG STATIC
     src/core/moves/shuffle.cpp
     src/core/game.cpp
     src/games/agram.cpp
+    src/games/crazy_eights.cpp
     src/games/cuckoo.cpp
     src/games/golf6.cpp
     src/games/goofspiel.cpp

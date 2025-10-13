@@ -11,13 +11,14 @@ This repository provides a lightweight C++ framework for modeling imperfect-info
     - **Pure Monte Carlo Agent**
     - **Decoupled UCT Agent**
 - **Available Games:**:
-    - **Kuhn Poker**
-    - **Mini-Stratego:** An example implementation that showcases the framework's extensibility for specific games.
-    - **Goofspiel**
     - [**Agram**](https://www.pagat.com/last/agram.html)
     - [**Cuckoo**](https://www.pagat.com/cuckoo/cuckoo.html)
+    - [**Crazy Eights**](https://www.pagat.com/eights/crazy8s.html)
     - [**Golf6**](https://www.pagat.com/draw/golf.html)
+    - [**Goofspiel**](https://www.pagat.com/misc/gops.html)
+    - **Kuhn Poker**
     - [**Leduc Hold'em**](https://www.sotets.uk/pgx/leduc_holdem/)
+    - **Mini-Stratego:** An example implementation that showcases the framework's extensibility for specific games.
     - [**Sueca**](https://www.pagat.com/aceten/sueca.html)
     
 - **Game Manager**: Runs and enforces the game, managing agents, turns, and outcomes.
