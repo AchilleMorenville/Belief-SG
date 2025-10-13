@@ -39,11 +39,14 @@ add_library(Belief-SG STATIC
     src/core/moves/set_observers.cpp
     src/core/moves/shuffle.cpp
     src/core/game.cpp
-    src/games/mini_stratego.cpp
-    src/games/kuhn_poker.cpp
-    src/games/goofspiel.cpp
     src/games/agram.cpp
     src/games/cuckoo.cpp
+    src/games/golf6.cpp
+    src/games/goofspiel.cpp
+    src/games/kuhn_poker.cpp
+    src/games/leduc_holdem.cpp
+    src/games/mini_stratego.cpp
+    src/games/sueca.cpp
     src/agents/random_agent.cpp
     src/agents/determinized_mc.cpp
     src/agents/determinized_uct.cpp

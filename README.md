@@ -16,6 +16,10 @@ This repository provides a lightweight C++ framework for modeling imperfect-info
     - **Goofspiel**
     - [**Agram**](https://www.pagat.com/last/agram.html)
     - [**Cuckoo**](https://www.pagat.com/cuckoo/cuckoo.html)
+    - [**Golf6**](https://www.pagat.com/draw/golf.html)
+    - [**Leduc Hold'em**](https://www.sotets.uk/pgx/leduc_holdem/)
+    - [**Sueca**](https://www.pagat.com/aceten/sueca.html)
+    
 - **Game Manager**: Runs and enforces the game, managing agents, turns, and outcomes.
 
 ## Getting Started
