@@ -44,6 +44,7 @@ add_library(Belief-SG STATIC
     src/games/cuckoo.cpp
     src/games/golf6.cpp
     src/games/goofspiel.cpp
+    src/games/hearts.cpp
     src/games/kuhn_poker.cpp
     src/games/leduc_holdem.cpp
     src/games/mini_stratego.cpp
