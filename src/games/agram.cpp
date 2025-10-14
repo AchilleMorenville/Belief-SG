@@ -102,7 +102,7 @@ std::vector<ProbAction> Agram::legal_actions(const State& state, PlayerId player
             int last_trick_winner = state.variable("last_trick_winner").value<PlayerId>();
             int suit = state.get_pieces_at(Position(last_trick_winner+num_players_))[0].values[0].get_attribute("suit").value<int>();
 
-            int best_rank = state.get_pieces_at(Position(last_trick_winner+num_players_))[0].values[0].get_attribute("suit").value<int>();
+            int best_rank = state.get_pieces_at(Position(last_trick_winner+num_players_))[0].values[0].get_attribute("rank").value<int>();
             int best_player = last_trick_winner;
 
             for (int i = 1; i < num_players_; i++) {
