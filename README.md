@@ -16,6 +16,7 @@ This repository provides a lightweight C++ framework for modeling imperfect-info
     - [**Crazy Eights**](https://www.pagat.com/eights/crazy8s.html)
     - [**Golf6**](https://www.pagat.com/draw/golf.html)
     - [**Goofspiel**](https://www.pagat.com/misc/gops.html)
+    - [**Hearts**](https://www.pagat.com/reverse/hearts.html)
     - **Kuhn Poker**
     - [**Leduc Hold'em**](https://www.sotets.uk/pgx/leduc_holdem/)
     - **Mini-Stratego:** An example implementation that showcases the framework's extensibility for specific games.
