@@ -107,7 +107,7 @@ std::vector<ProbAction> Sueca::legal_actions(const State& state, PlayerId player
 
                 std::vector<std::unique_ptr<Move>> moves;
                 moves.push_back(std::make_unique<MovePiece>(Position(2*num_players_), Position(player_to)));
-                moves.push_back(std::make_unique<Reveal>(Position(player_to), std::vector<PlayerId>{player_to}));
+                moves.push_back(std::make_unique<Reveal>(Position(player_to, (40 - remaining) / num_players_), std::vector<PlayerId>{player_to}));
                 if (remaining == 1) { // Dealt to last player
                     moves.push_back(std::make_unique<SetNextPlayer>(0));
                     moves.push_back(std::make_unique<SetVariable>(Variable("dealing", false)));

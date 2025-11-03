@@ -69,6 +69,9 @@ State Golf6::initial_state(const PointOfView& point_of_view) const {
     }
 
     state_builder.add_variable({"dealing", true});
+    
+    state_builder.add_variable({"revealing", true});
+    
     state_builder.add_variable({"drew_from_deck", true});
 
     return state_builder.build();
@@ -95,6 +98,7 @@ std::vector<ProbAction> Golf6::legal_actions(const State& state, PlayerId player
                 moves.push_back(std::make_unique<Reveal>(Position(7*num_players_), all_players()));
                 moves.push_back(std::make_unique<SetNextPlayer>(0));
                 moves.push_back(std::make_unique<SetVariable>(Variable("dealing", false)));
+                moves.push_back(std::make_unique<SetVariable>(Variable("revealing", true)));
             }
             actions.push_back(ProbAction(Action(std::move(moves)), 1.0));
         } else {  // Should reveal all cards
@@ -119,55 +123,78 @@ std::vector<ProbAction> Golf6::legal_actions(const State& state, PlayerId player
             }
         }
     } else {
-        // Player's turn to play
-        if (state.get_pieces_at(Position(6*num_players_ + player_id)).empty()) {  // Pick from deck or discard
-            if (!state.get_pieces_at(Position(7*num_players_)).empty()) {  // Can draw from discard
-                std::vector<std::unique_ptr<Move>> moves;
-                moves.push_back(std::make_unique<MovePiece>(Position(7*num_players_), Position(6*num_players_ + player_id)));
-                moves.push_back(std::make_unique<Reveal>(Position(6*num_players_ + player_id), all_players()));
-                moves.push_back(std::make_unique<SetVariable>(Variable("drew_from_deck", false)));
-                actions.push_back(ProbAction(Action(std::move(moves)), 1.0));
-            }
-            if (!state.get_pieces_at(Position(7*num_players_ + 1)).empty()) {  // Can draw from deck
-                std::vector<std::unique_ptr<Move>> moves;
-                moves.push_back(std::make_unique<MovePiece>(Position(7*num_players_+1), Position(6*num_players_ + player_id)));
-                moves.push_back(std::make_unique<Reveal>(Position(6*num_players_ + player_id), all_players()));
-                moves.push_back(std::make_unique<SetVariable>(Variable("drew_from_deck", true)));
-                actions.push_back(ProbAction(Action(std::move(moves)), 1.0));
-            }
-        } else {  // Already picked
-            if (state.variable("drew_from_deck").value<bool>() == true) {  // Drew from deck
-                std::vector<std::unique_ptr<Move>> moves;
-                moves.push_back(std::make_unique<MovePiece>(Position(6*num_players_ + player_id), Position(7*num_players_)));
-                moves.push_back(std::make_unique<SetNextPlayer>((player_id + 1) % num_players_));
-                actions.push_back(ProbAction(Action(std::move(moves)), 1.0));
-            }
-
-            // Replace any of its 6 cards
+        bool revealing = state.variable("revealing").value<bool>();
+        if (revealing) {
+            std::vector<int> hidden_pos;
             for (int i = 0; i < 6; i++) {
-
-                // Check if play will end
-                bool will_end = true;
-                for (int j = 0; j < 6; j++) {
-                    if (j == i) {
-                        continue;
-                    }
-                    const Piece& piece = state.get_piece_at(Position(6*player_id + j));
-                    if (piece.observers != all_players()) {
-                        will_end = false;
-                    }
+                const Piece& piece = state.get_piece_at(Position(6*player_id + i));
+                if (piece.observers != all_players()) {
+                    hidden_pos.push_back(i);
                 }
+            }
 
+            for (int pos : hidden_pos) {
                 std::vector<std::unique_ptr<Move>> moves;
-                moves.push_back(std::make_unique<Reveal>(Position(6*player_id + i), all_players()));
-                moves.push_back(std::make_unique<MovePiece>(Position(6*player_id + i), Position(7*num_players_)));
-                moves.push_back(std::make_unique<MovePiece>(Position(6*num_players_ + player_id), Position(6*player_id + i)));
-                if (will_end) {
-                    moves.push_back(std::make_unique<SetNextPlayer>(kChancePlayerId));
-                } else {
+                moves.push_back(std::make_unique<Reveal>(Position(6*player_id + pos), all_players()));
+                if (hidden_pos.size() < 6) {  // If already revealed one, then next player.
                     moves.push_back(std::make_unique<SetNextPlayer>((player_id + 1) % num_players_));
+                    if (player_id == num_players_-1) {  // If already revealed one and the last player, then start the game normally.
+                        moves.push_back(std::make_unique<SetVariable>(Variable("revealing", false)));
+                    }
                 }
                 actions.push_back(ProbAction(Action(std::move(moves)), 1.0));
+            }
+        } else {
+            // Player's turn to play
+            if (state.get_pieces_at(Position(6*num_players_ + player_id)).empty()) {  // Pick from deck or discard
+                if (!state.get_pieces_at(Position(7*num_players_)).empty()) {  // Can draw from discard
+                    std::vector<std::unique_ptr<Move>> moves;
+                    moves.push_back(std::make_unique<MovePiece>(Position(7*num_players_), Position(6*num_players_ + player_id)));
+                    moves.push_back(std::make_unique<Reveal>(Position(6*num_players_ + player_id), all_players()));
+                    moves.push_back(std::make_unique<SetVariable>(Variable("drew_from_deck", false)));
+                    actions.push_back(ProbAction(Action(std::move(moves)), 1.0));
+                }
+                if (!state.get_pieces_at(Position(7*num_players_ + 1)).empty()) {  // Can draw from deck
+                    std::vector<std::unique_ptr<Move>> moves;
+                    moves.push_back(std::make_unique<MovePiece>(Position(7*num_players_+1), Position(6*num_players_ + player_id)));
+                    moves.push_back(std::make_unique<Reveal>(Position(6*num_players_ + player_id), all_players()));
+                    moves.push_back(std::make_unique<SetVariable>(Variable("drew_from_deck", true)));
+                    actions.push_back(ProbAction(Action(std::move(moves)), 1.0));
+                }
+            } else {  // Already picked
+                if (state.variable("drew_from_deck").value<bool>() == true) {  // Drew from deck
+                    std::vector<std::unique_ptr<Move>> moves;
+                    moves.push_back(std::make_unique<MovePiece>(Position(6*num_players_ + player_id), Position(7*num_players_)));
+                    moves.push_back(std::make_unique<SetNextPlayer>((player_id + 1) % num_players_));
+                    actions.push_back(ProbAction(Action(std::move(moves)), 1.0));
+                }
+
+                // Replace any of its 6 cards
+                for (int i = 0; i < 6; i++) {
+
+                    // Check if play will end
+                    bool will_end = true;
+                    for (int j = 0; j < 6; j++) {
+                        if (j == i) {
+                            continue;
+                        }
+                        const Piece& piece = state.get_piece_at(Position(6*player_id + j));
+                        if (piece.observers != all_players()) {
+                            will_end = false;
+                        }
+                    }
+
+                    std::vector<std::unique_ptr<Move>> moves;
+                    moves.push_back(std::make_unique<Reveal>(Position(6*player_id + i), all_players()));
+                    moves.push_back(std::make_unique<MovePiece>(Position(6*player_id + i), Position(7*num_players_)));
+                    moves.push_back(std::make_unique<MovePiece>(Position(6*num_players_ + player_id), Position(6*player_id + i)));
+                    if (will_end) {
+                        moves.push_back(std::make_unique<SetNextPlayer>(kChancePlayerId));
+                    } else {
+                        moves.push_back(std::make_unique<SetNextPlayer>((player_id + 1) % num_players_));
+                    }
+                    actions.push_back(ProbAction(Action(std::move(moves)), 1.0));
+                }
             }
         }
     }

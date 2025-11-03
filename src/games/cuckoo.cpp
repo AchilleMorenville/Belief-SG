@@ -87,7 +87,7 @@ std::vector<ProbAction> Cuckoo::legal_actions(const State& state, PlayerId playe
 
     std::vector<ProbAction> actions;
 
-    if (player_id == kChancePlayerId) { // Dealing or removing cards
+    if (player_id == kChancePlayerId) {
         bool dealing = state.variable("dealing").value<bool>();
         if (dealing) {
             int remaining = state.get_pieces_at(Position(num_players_)).size();
@@ -114,7 +114,7 @@ std::vector<ProbAction> Cuckoo::legal_actions(const State& state, PlayerId playe
                 moves.push_back(std::make_unique<SetVariable>(Variable("done", true)));
                 moves.push_back(std::make_unique<SetNextPlayers>(std::vector<PlayerId>{}));
             } else {
-                moves.push_back(std::make_unique<SetNextPlayer>(player_id + 1));
+                moves.push_back(std::make_unique<SetNextPlayer>((player_id + 1) % num_players_));
             }
             actions.push_back(ProbAction(Action(std::move(moves)), 1.0));
         } else if (exchange) {
@@ -164,6 +164,7 @@ std::vector<ProbAction> Cuckoo::legal_actions(const State& state, PlayerId playe
                 if (state.get_pieces_at(Position(num_players_+1)).empty()) {  // Last player can exchange or pass
                     std::vector<std::unique_ptr<Move>> pass_moves;
                     pass_moves.push_back(std::make_unique<SetVariable>(Variable("exchange", false)));
+                    pass_moves.push_back(std::make_unique<SetVariable>(Variable("reveal", true)));
                     pass_moves.push_back(std::make_unique<SetNextPlayer>((player_id + 1) % num_players_));  // Go back to first player
                     actions.push_back(ProbAction(Action(std::move(pass_moves)), 1.0));
 
